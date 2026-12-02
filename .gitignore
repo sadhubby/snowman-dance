@@ -1,0 +1,6 @@
+# Copyrighted media: personal use only, never commit
+input/
+assets/
+# Generated reference frames and screenshots
+ref/
+out/

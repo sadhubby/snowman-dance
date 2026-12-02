@@ -15,14 +15,17 @@ Or just open `index.html` directly. Over `http://` the song loops sample-accurat
 From `file://` browsers block `fetch`, so it falls back to an `<audio loop>` element, which can
 leave a tiny gap at the loop point.
 
-Click / tap to start the music (browsers require a gesture). Before that the scene already
-animates silently.
+The music starts as soon as the page opens, if the browser allows autoplay with sound. Otherwise
+the first click, tap or key press starts it, and until then the scene animates silently. To always
+autoplay, allow sound for the site: in Firefox, *Site permissions → Autoplay → Allow audio and video*;
+in Chrome, *Site settings → Sound → Allow*, or launch it with `--autoplay-policy=no-user-gesture-required`.
+`?noauto` turns autoplay off.
 
 ## Controls
 
 | Key | Action |
 |---|---|
-| click / tap, Enter | start with music (and go fullscreen) |
+| click / tap, any key | start with music if autoplay was blocked (a click also goes fullscreen) |
 | `F` | toggle fullscreen |
 | `M` | mute |
 | `Space` | pause / resume (music and animation together) |

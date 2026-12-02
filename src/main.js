@@ -104,7 +104,7 @@
         return r.arrayBuffer();
       }).then(function (b) {
         return new Promise(function (res, rej) { actx.decodeAudioData(b, res, rej); });
-      }).then(function (buf) { abuf = buf; audioMode = 'webaudio'; if (started && !srcNode) startAudio(); })
+      }).then(function (buf) { abuf = buf; audioMode = 'webaudio'; if (started && !srcNode) startAudio(); else autoplay(); })
         .catch(function () { useElement(); });
     } else useElement();
   } catch (e) { useElement(); }
@@ -114,7 +114,22 @@
     audioEl = new Audio('assets/snowman.mp3');
     audioEl.loop = true; audioEl.preload = 'auto';
     audioEl.addEventListener('error', function () { audioMode = 'none'; audioError = 'audio not found: assets/snowman.mp3'; });
-    if (started) startAudio();
+    if (started) startAudio(); else autoplay();
+  }
+
+  // Autoplay: start with music as soon as the page opens. Browsers only allow sound before a
+  // click/tap/key if the site is allowed to autoplay; otherwise the intro prompt stays up and the
+  // first interaction starts it. (?noauto or a frozen time skips this.)
+  function autoplay() {
+    if (started || frozen !== null || params.has('noauto') || params.has('bench')) return;
+    if (audioMode === 'webaudio' && actx) {
+      if (actx.state === 'running') start();
+      else actx.resume().then(function () { if (actx.state === 'running') start(); }).catch(function () {});
+    } else if (audioMode === 'element' && audioEl) {
+      audioEl.currentTime = 0; audioEl.muted = muted;
+      var p = audioEl.play();
+      if (p && p.then) p.then(function () { if (!started) { started = true; fallback = 0; } }).catch(function () {});
+    }
   }
 
   function startAudio() {
@@ -148,6 +163,7 @@
     if (started) return;
     started = true; fallback = 0;
     if (actx && actx.state === 'suspended') actx.resume();
+    if (audioMode === 'element' && audioEl && !audioEl.paused) return; // autoplay already started it
     if (audioMode !== 'none' || abuf) startAudio();
     var de = document.documentElement;
     if (de.requestFullscreen && !document.fullscreenElement) { try { var fp = de.requestFullscreen(); if (fp && fp.catch) fp.catch(function () {}); } catch (e) {} }
@@ -162,7 +178,14 @@
     if (started) cursorTimer = setTimeout(function () { canvas.style.cursor = 'none'; }, 3000);
   }
   window.addEventListener('mousemove', poke);
-  canvas.addEventListener('pointerdown', function () { start(); poke(); });
+  var clicked = false;
+  canvas.addEventListener('pointerdown', function () {
+    // the first click goes fullscreen even if autoplay already started the music
+    if (started && !clicked && !document.fullscreenElement && document.documentElement.requestFullscreen) {
+      document.documentElement.requestFullscreen().catch(function () {});
+    }
+    clicked = true; start(); poke();
+  });
   var keyIndex = -1;
   function stepKey(d) {
     var K = Dance.keys, t = danceTime();
@@ -172,6 +195,7 @@
   }
   window.addEventListener('keydown', function (e) {
     var k = e.key;
+    if (!started && frozen === null && k !== 'Enter' && k !== ' ') start(); // any key starts the music
     if (k === 'f' || k === 'F') {
       if (document.fullscreenElement) document.exitFullscreen().catch(function () {});
       else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(function () {});

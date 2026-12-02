@@ -45,6 +45,9 @@ var CONFIG = {
   },
   STARS: 60,
   TOWN: true,               // a faraway town, hills and pines along the horizon
+  // "Merry Christmas / -edg" forms in the sky: start bars (downbeats), then FORM / HOLD / FADE in bars.
+  // 3 x 8 bars inside the 76 s loop, so it repeats identically with the music.
+  GREETING: { BARS: [3, 18, 33], FORM: 2, HOLD: 4, FADE: 2 },
 
   PALETTE: {
     skyTop: '#04060d', skyHorizon: '#0b1330',
@@ -70,6 +73,7 @@ var CONFIG = {
     // faraway town: hazy and muted, barely lifted off the sky
     townHill: '#141c38', townPine: '#1a2645', townWall: '#232c4d', townRoof: '#4a5680',
     townWindow: '#7d6a45', townSmoke: '#2a3354',
+    greeting: '#aab8e0',
     ui: '#cfe3ff', uiDim: '#6f84b8'
   }
 };

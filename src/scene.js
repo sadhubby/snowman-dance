@@ -5,7 +5,7 @@ if (typeof require !== 'undefined' && typeof module !== 'undefined') {
   var CONFIG = require('./config.js'); var U = require('./util.js'); var Grid = require('./grid.js');
   var Camera = require('./camera.js'); var Rig = require('./rig.js');
   var Sky = require('./sky.js'); var Ground = require('./ground.js'); var Tree = require('./tree.js');
-  var Snow = require('./snow.js'); var Town = require('./town.js'); var Dance = require('./dance.js'); var Raster = require('./raster.js');
+  var Snow = require('./snow.js'); var Town = require('./town.js'); var Greeting = require('./greeting.js'); var Dance = require('./dance.js'); var Raster = require('./raster.js');
 }
 
 function Scene(cols, rows, aspect) {
@@ -14,6 +14,7 @@ function Scene(cols, rows, aspect) {
   this.stars = Sky.build(this.L);
   this.ground = Ground.build(this.L);
   this.town = Town.build(this.L, this.ground.prof);
+  this.greeting = Greeting.build(this.L);
   this.tree = Tree.build(this.L, null);
   this.snow = Snow.build(this.L);
   this.hair = {};
@@ -62,6 +63,7 @@ Scene.prototype.render = function (t, w, opts) {
   var g = this.grid, L = this.L, snow = !opts.noSnow;
   g.clear();
   Sky.draw(g, this.stars, w);
+  Greeting.draw(g, this.greeting, t, w);
   Town.draw(g, this.town, w);
   Ground.draw(g, this.ground, w);
   // back to front: snow behind the dancers, dancers, snow between them and the tree, the tree,

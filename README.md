@@ -58,7 +58,7 @@ Everything tunable lives in the `CONFIG` object:
 - `AUDIO_OFFSET`: shift the dance against the music (find a value with `,` / `.`, then save it here).
 - `BPM`, `BEAT_PHASE`: the beat grid the choreography is written on. They also drive the waltz
   rise-and-fall, the stepping (each foot lands on a beat) and the light twinkle rate.
-- `FPS` (20), `ROWS` (64), `FONT`, `FONT_SCALE`, `GLOW`.
+- `FPS` (60, capped by the display's refresh rate), `ROWS` (64), `FONT`, `FONT_SCALE`, `GLOW`.
 - `CAMERA`: `VFOV` (field of view), `YAW` (how far round to the dancers' right we stand, 35°),
   `HORIZON_Y` (where the snowfield meets the sky; sets the camera's pitch).
 - `LAYOUT`: screen anchors (rule of thirds) for the tree (axis, star tip, trunk base, width cap)

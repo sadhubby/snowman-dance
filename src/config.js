@@ -1,7 +1,7 @@
 // All tunables for the scene. Classic script (global CONFIG) and a Node module.
 var CONFIG = {
   ROWS: 64,                 // logical character rows (always)
-  FPS: 20,                  // render rate (retro feel)
+  FPS: 60,                  // render rate cap (the display's refresh rate limits it too)
   BPM: 104.895,             // 3/4 waltz, 1 bar = 1.716 s (fitted to the song's downbeat accents, see README)
   BEATS_PER_BAR: 3,
   BEAT_PHASE: 0.156,        // seconds: first downbeat (bar 1 beat 1) in the audio clip

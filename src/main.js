@@ -234,8 +234,9 @@
   var nextAt = 0;
   function frame(now) {
     requestAnimationFrame(frame);
-    if (now < nextAt) return;
-    nextAt = Math.max(nextAt + 1000 / CONFIG.FPS, now - 1000 / CONFIG.FPS);
+    var step = 1000 / CONFIG.FPS;
+    if (now < nextAt - step * 0.25) return; // tolerance: rAF jitter must not halve the rate at FPS = refresh rate
+    nextAt = Math.max(nextAt + step, now - step);
     var dt = Math.min(0.25, (now - last) / 1000); last = now;
     if (!paused) { wall += dt; if (!started || audioMode === 'none') fallback += dt; }
     var t = danceTime();

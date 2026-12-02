@@ -64,6 +64,7 @@ Everything tunable lives in the `CONFIG` object:
 - `LAYOUT`: screen anchors (rule of thirds) for the tree (axis, star tip, trunk base, width cap)
   and the dancers' feet. World positions and the camera height are derived from them, so moving
   an anchor moves the thing in 3D.
+- `TOWN`: the faraway town, hills and pines on the horizon (on/off).
 - `COUPLE_HEIGHT_FRAC` (dancers' size, i.e. their distance), `GROUND_RIPPLES` (wind furrows),
   `SNOW` (density, depth range in metres, fall speed), `STARS`, `PALETTE`.
 
@@ -95,13 +96,15 @@ at the top of `src/rig.js` for the angle conventions.
   with faint wind furrows converging into the distance.
 - Snowflakes are 3D particles between 3 and 60 m away: near ones big, bright and fast, far ones
   small, dim and slow. They pass in front of and behind the tree and the dancers.
+- Far away on the horizon: a faint ridge of hills, small pines, and a hazy town with snowy roofs,
+  a church, flickering windows and chimney smoke, plus a hamlet at the far left.
 - People and snow use a muted, moonlit palette. The tree keeps its own bright colours.
 
 ## Files
 
 - `index.html`: page and script order.
 - `src/main.js`: the only DOM file (canvas, clock, audio, input, overlays).
-- `src/config.js`, `util.js`, `grid.js`, `sky.js`, `ground.js`, `tree.js`, `snow.js`: the scene layers.
+- `src/config.js`, `util.js`, `grid.js`, `sky.js`, `town.js`, `ground.js`, `tree.js`, `snow.js`: the scene layers.
 - `src/camera.js` (perspective camera), `src/rig.js` (3D skeleton, FK, two-bone IK), `choreo.js` (keyframes), `dance.js` (sampling,
   stepping, ponytail spring), `raster.js` (ASCII rasteriser with a depth buffer), `scene.js` (composition).
 - Every `src/` file except `main.js` also runs in Node.

@@ -44,6 +44,7 @@ var CONFIG = {
     COUPLE_SKIP: 0.75       // fraction of flakes in front of the dancers hidden over them
   },
   STARS: 60,
+  TOWN: true,               // a faraway town, hills and pines along the horizon
 
   PALETTE: {
     skyTop: '#04060d', skyHorizon: '#0b1330',
@@ -66,6 +67,9 @@ var CONFIG = {
     skin: '#c9ad9a', hairFollow: '#4a3a35', hairLead: '#6e5a4a',
     socks: '#7d3a46',
     shadow: '#3a4a72',
+    // faraway town: hazy and muted, barely lifted off the sky
+    townHill: '#141c38', townPine: '#1a2645', townWall: '#232c4d', townRoof: '#4a5680',
+    townWindow: '#7d6a45', townSmoke: '#2a3354',
     ui: '#cfe3ff', uiDim: '#6f84b8'
   }
 };

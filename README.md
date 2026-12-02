@@ -30,6 +30,7 @@ in Chrome, *Site settings → Sound → Allow*, or launch it with `--autoplay-po
 | `M` | mute |
 | `Space` | pause / resume (music and animation together) |
 | `,` / `.` | nudge the dance against the music by -/+ 50 ms (shown in the debug overlay) |
+| `O` | choose the song file (see Audio) |
 | `D` | debug overlay: time, video time, move name, FPS, grid size, BPM, audio offset |
 | `[` / `]` | pose viewer: freeze on the previous / next keyframe |
 | `P` | leave the pose viewer and play again |
@@ -48,11 +49,16 @@ ffmpeg -v error -y -ss 4 -t 76 -i input/dance.mp4 -vn \
   -af "afade=t=in:d=0.05,afade=t=out:st=75.95:d=0.05" -c:a libmp3lame -q:a 3 assets/snowman.mp3
 ```
 
-If `assets/snowman.mp3` is missing, the scene keeps running on its own clock and shows
-`audio not found: assets/snowman.mp3`.
-
 `assets/` and `input/` are git-ignored: the clip is part of a copyrighted song, for personal
 use only. Do not publish it without a licence.
+
+**Without `assets/snowman.mp3`** (e.g. on GitHub Pages) the page asks for the song: drop the mp3 on
+the page, or click / press `O` to choose it. The file is decoded in the browser and saved in that
+browser's IndexedDB, so later visits on the same browser and device load it by themselves. It is
+never uploaded. Clearing the site's data or using a private window forgets it. `O` replaces the
+song any time; `X` (with the debug overlay on) forgets it. Space plays without music.
+
+The song is looked for in this order: `assets/snowman.mp3`, then the saved copy, then the prompt.
 
 ## Tuning (`src/config.js`)
 

@@ -92,28 +92,89 @@
     return ((c + CONFIG.AUDIO_OFFSET) % CONFIG.T_LOOP + CONFIG.T_LOOP) % CONFIG.T_LOOP;
   }
 
-  // Prefer Web Audio (sample-accurate gapless loop). From file:// fetch is blocked, so fall back
-  // to an <audio loop> element there.
-  try {
-    var AC = window.AudioContext || window.webkitAudioContext;
-    if (AC && location.protocol !== 'file:') {
-      actx = new AC();
-      gain = actx.createGain(); gain.connect(actx.destination);
-      fetch('assets/snowman.mp3').then(function (r) {
-        if (!r.ok) throw new Error('HTTP ' + r.status);
-        return r.arrayBuffer();
-      }).then(function (b) {
-        return new Promise(function (res, rej) { actx.decodeAudioData(b, res, rej); });
-      }).then(function (buf) { abuf = buf; audioMode = 'webaudio'; if (started && !srcNode) startAudio(); else autoplay(); })
-        .catch(function () { useElement(); });
-    } else useElement();
-  } catch (e) { useElement(); }
+  // Where the song comes from, in order:
+  //   1. assets/snowman.mp3 next to the page (local runs; never committed, see README)
+  //   2. a copy the visitor picked earlier, saved in this browser (IndexedDB)
+  //   3. otherwise the visitor picks or drops their own file; it is decoded locally, saved in
+  //      this browser for next time and never uploaded anywhere.
+  // Web Audio gives a sample-accurate gapless loop. From file:// the fetch of 1 is blocked, so
+  // there the <audio loop> element tries assets/ instead.
+  var needSong = false, SONG_LEN = CONFIG.T_LOOP;
+  var AC = window.AudioContext || window.webkitAudioContext;
+  try { if (AC) { actx = new AC(); gain = actx.createGain(); gain.connect(actx.destination); } } catch (e) { actx = null; }
+
+  function songStore(mode, op) {
+    return new Promise(function (res, rej) {
+      if (!window.indexedDB) return rej(new Error('no IndexedDB'));
+      var r = indexedDB.open('snowman-dance', 1);
+      r.onupgradeneeded = function () { r.result.createObjectStore('song'); };
+      r.onerror = function () { rej(r.error); };
+      r.onsuccess = function () {
+        var db = r.result, tx = db.transaction('song', mode), q = op(tx.objectStore('song'));
+        tx.oncomplete = function () { db.close(); res(q && q.result); };
+        tx.onerror = tx.onabort = function () { db.close(); rej(tx.error); };
+      };
+    });
+  }
+  function loadSong(bytes, save) {
+    if (!actx) return Promise.reject(new Error('no Web Audio'));
+    var copy = bytes.slice(0);                       // decodeAudioData detaches its buffer
+    return new Promise(function (res, rej) { actx.decodeAudioData(copy, res, rej); }).then(function (buf) {
+      if (srcNode) { try { srcNode.stop(); } catch (e) {} srcNode = null; }
+      if (audioEl) { audioEl.pause(); audioEl = null; }
+      abuf = buf; audioMode = 'webaudio'; needSong = false;
+      audioError = Math.abs(buf.duration - SONG_LEN) > 1
+        ? 'this file is ' + buf.duration.toFixed(1) + ' s; the dance expects the ' + SONG_LEN + ' s clip (see README)' : '';
+      if (save) songStore('readwrite', function (st) { return st.put(bytes, 'mp3'); }).catch(function () {});
+      if (started) startAudio(); else autoplay();
+    });
+  }
+  function fromStore() {
+    return songStore('readonly', function (st) { return st.get('mp3'); }).then(function (bytes) {
+      if (!bytes) throw new Error('none saved');
+      return loadSong(bytes, false);
+    });
+  }
+  function missing() { if (abuf) return; audioMode = 'none'; needSong = true; audioError = ''; } // a file may already be loaded
+
+  if (actx && location.protocol !== 'file:') {
+    fetch('assets/snowman.mp3').then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.arrayBuffer();
+    }).then(function (b) { return loadSong(b, false); })
+      .catch(function () { return fromStore().catch(missing); });
+  } else fromStore().catch(function () { if (!abuf) useElement(); });
+
+  // The visitor's own file: click / O opens the picker, or drop it anywhere on the page.
+  var picker = document.createElement('input');
+  picker.type = 'file'; picker.accept = 'audio/*,.mp3'; picker.style.display = 'none';
+  document.body.appendChild(picker);
+  function useFile(f) {
+    if (!f) return;
+    f.arrayBuffer().then(function (b) { return loadSong(b, true); })
+      .catch(function () { audioError = 'could not read that file as audio'; });
+  }
+  function choose() {
+    if (actx && actx.state === 'suspended') actx.resume(); // inside the gesture, so music may start once loaded
+    picker.value = ''; picker.click();
+  }
+  picker.addEventListener('change', function () { useFile(picker.files[0]); });
+  window.addEventListener('dragover', function (e) { e.preventDefault(); });
+  window.addEventListener('drop', function (e) {
+    e.preventDefault();
+    if (actx && actx.state === 'suspended') actx.resume();
+    useFile(e.dataTransfer && e.dataTransfer.files[0]);
+  });
+  function forgetSong() {
+    songStore('readwrite', function (st) { return st.delete('mp3'); }).catch(function () {});
+    audioError = 'saved song forgotten (reload to check)';
+  }
 
   function useElement() {
     audioMode = 'element';
     audioEl = new Audio('assets/snowman.mp3');
     audioEl.loop = true; audioEl.preload = 'auto';
-    audioEl.addEventListener('error', function () { audioMode = 'none'; audioError = 'audio not found: assets/snowman.mp3'; });
+    audioEl.addEventListener('error', function () { if (audioEl === this) missing(); });
     if (started) startAudio(); else autoplay();
   }
 
@@ -145,7 +206,7 @@
     } else if (audioMode === 'element' && audioEl) {
       audioEl.currentTime = 0; audioEl.muted = muted;
       var p = audioEl.play();
-      if (p && p.catch) p.catch(function () { audioError = 'audio blocked or not found: assets/snowman.mp3'; audioMode = 'none'; });
+      if (p && p.catch) p.catch(function () {});
     }
   }
   function setPaused(v) {
@@ -184,7 +245,9 @@
     if (started && !clicked && !document.fullscreenElement && document.documentElement.requestFullscreen) {
       document.documentElement.requestFullscreen().catch(function () {});
     }
-    clicked = true; start(); poke();
+    clicked = true; poke();
+    if (needSong) { choose(); return; }
+    start();
   });
   var keyIndex = -1;
   function stepKey(d) {
@@ -195,7 +258,9 @@
   }
   window.addEventListener('keydown', function (e) {
     var k = e.key;
-    if (!started && frozen === null && k !== 'Enter' && k !== ' ') start(); // any key starts the music
+    if ((k === 'o' || k === 'O') || (needSong && k === 'Enter' && !started)) { choose(); return; }
+    if ((k === 'x' || k === 'X') && debug) { forgetSong(); return; }
+    if (!started && !needSong && frozen === null && k !== 'Enter' && k !== ' ') start(); // any key starts the music
     if (k === 'f' || k === 'F') {
       if (document.fullscreenElement) document.exitFullscreen().catch(function () {});
       else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(function () {});
@@ -239,8 +304,11 @@
   function overlays(g, t, r) {
     if (!started && !hideIntro && frozen === null) {
       var blink = Math.floor(wall * 1.5) % 2 === 0;
-      box(g, ['*  S N O W M A N  *', '', blink ? 'click / tap to start with music' : '', ''], P.ui);
-    }
+      box(g, needSong
+        ? ['*  S N O W M A N  *', '', blink ? 'drop your Snowman mp3 here' : '', '', 'or click / press O to choose it', '',
+          '(it stays on this device; space plays without music)', '']
+        : ['*  S N O W M A N  *', '', blink ? 'click / tap to start with music' : '', ''], P.ui);
+    } else if (needSong && frozen === null) g.label(1, rows - 2, ' no song: drop an mp3 or press O ', P.uiDim);
     if (audioError) g.label(1, rows - 2, ' ' + audioError + ' ', P.uiDim);
     if (debug) {
       var lines = [
@@ -248,7 +316,7 @@
         'move ' + r.move + (frozen !== null ? '  [frozen' + (keyIndex >= 0 && Dance.keys[keyIndex] ? ': key ' + keyIndex + ' ' + (Dance.keys[keyIndex].id || '') : '') + ']' : ''),
         'fps ' + fps.toFixed(1) + '   grid ' + cols + 'x' + rows + '   BPM ' + CONFIG.BPM,
         'audio ' + audioMode + (muted ? ' (muted)' : '') + (paused ? ' (paused)' : '') + '   offset ' + (CONFIG.AUDIO_OFFSET >= 0 ? '+' : '') + CONFIG.AUDIO_OFFSET.toFixed(2) + ' s',
-        'keys: F full  M mute  Space pause  , . offset  [ ] poses  P play  D debug'
+        'keys: F full  M mute  Space pause  , . offset  [ ] poses  P play  O song file  X forget song  D debug'
       ];
       for (var k = 0; k < lines.length; k++) g.label(1, 1 + 2 * k, ' ' + lines[k] + ' ', P.ui); // glyphs are taller than a cell
     }
@@ -279,5 +347,5 @@
     document.title = 'bench ' + ((performance.now() - t0) / n).toFixed(2) + ' ms/frame ' + cols + 'x' + rows;
   }
   requestAnimationFrame(frame);
-  window.__snowman = { scene: function () { return scene; }, danceTime: danceTime };
+  window.__snowman = { scene: function () { return scene; }, danceTime: danceTime, useFile: useFile, audio: function () { return audioMode; } };
 })();

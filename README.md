@@ -11,6 +11,8 @@ in a seamless 76 s loop, synced to the music. Plain HTML + Canvas 2D, no build s
 python3 -m http.server 8000     # then open http://localhost:8000
 ```
 
+Live: https://sadhubby.github.io/snowman-dance/ (GitHub Pages, served from `main`; bring your own song, see Audio).
+
 Or just open `index.html` directly. Over `http://` the song loops sample-accurately (Web Audio).
 From `file://` browsers block `fetch`, so it falls back to an `<audio loop>` element, which can
 leave a tiny gap at the loop point.
